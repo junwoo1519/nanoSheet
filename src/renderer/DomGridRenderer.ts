@@ -117,6 +117,7 @@ export class DomGridRenderer {
       passive: true,
     });
     this.rowsWrapperEl.addEventListener('dblclick', this.handleCellDblClick);
+    this.headerEl.addEventListener('click', this.handleHeaderClick);
   }
 
   public render(model: RenderModel): void {
@@ -162,9 +163,21 @@ export class DomGridRenderer {
     }
     this.scrollContainer.removeEventListener('scroll', this.handleScroll);
     this.rowsWrapperEl.removeEventListener('dblclick', this.handleCellDblClick);
+    this.headerEl.removeEventListener('click', this.handleHeaderClick);
     this.rootEl.remove();
+    this.container.innerHTML = '';
     this.model = null;
   }
+
+  private handleHeaderClick = (event: MouseEvent): void => {
+    if (this.destroyed) return;
+    const target = event.target as HTMLElement | null;
+    const th = target?.closest('th.ns-header-cell--sortable') as HTMLTableCellElement | null;
+    const columnKey = th?.dataset.columnKey;
+    if (columnKey) {
+      this.onHeaderClick?.(columnKey);
+    }
+  };
 
   private handleScroll = (): void => {
     if (this.destroyed || this.rafId !== null) return;
@@ -218,10 +231,6 @@ export class DomGridRenderer {
             indicator.textContent = model.sort.direction === 'asc' ? '▲' : '▼';
             th.appendChild(indicator);
           }
-
-          th.addEventListener('click', () => {
-            this.onHeaderClick?.(sortKey);
-          });
         }
 
         tr.appendChild(th);

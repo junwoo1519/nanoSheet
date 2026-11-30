@@ -6,7 +6,7 @@ import type {
   PivotConfig,
   PivotValueConfig,
   Unsubscribe,
-} from '../../types';
+} from '../../types/index.js';
 
 export type DropZoneType = 'available' | 'rows' | 'columns' | 'values';
 
@@ -73,6 +73,15 @@ export class PivotConfigurator {
     this.panelEl.className = 'ns-cfg-panel';
     this.container.innerHTML = '';
     this.container.appendChild(this.panelEl);
+
+    this.panelEl.addEventListener('dragstart', this.handleDragStart);
+    this.panelEl.addEventListener('dragover', this.handleDragOver);
+    this.panelEl.addEventListener('dragleave', this.handleDragLeave);
+    this.panelEl.addEventListener('drop', this.handleDrop);
+    this.panelEl.addEventListener('dragend', this.handleDragEnd);
+    this.panelEl.addEventListener('click', this.handleClick);
+    this.panelEl.addEventListener('change', this.handleChange);
+    this.panelEl.addEventListener('mousedown', this.handleMouseDown);
 
     this.syncFromEngine();
     this.render();
@@ -194,8 +203,17 @@ export class PivotConfigurator {
     if (this.destroyed) return;
     this.destroyed = true;
     this.unsubscribe();
+    this.panelEl.removeEventListener('dragstart', this.handleDragStart);
+    this.panelEl.removeEventListener('dragover', this.handleDragOver);
+    this.panelEl.removeEventListener('dragleave', this.handleDragLeave);
+    this.panelEl.removeEventListener('drop', this.handleDrop);
+    this.panelEl.removeEventListener('dragend', this.handleDragEnd);
+    this.panelEl.removeEventListener('click', this.handleClick);
+    this.panelEl.removeEventListener('change', this.handleChange);
+    this.panelEl.removeEventListener('mousedown', this.handleMouseDown);
     this.zoneEls.clear();
     this.panelEl.remove();
+    this.container.innerHTML = '';
     this.activeDrag = null;
   }
 
@@ -274,7 +292,6 @@ export class PivotConfigurator {
       this.populateZoneItems(meta.zone, listEl, allColumns, activeFields, meta.placeholder);
       zoneEl.appendChild(listEl);
 
-      this.bindZoneDragEvents(zoneEl, meta.zone);
       this.panelEl.appendChild(zoneEl);
     }
   }
@@ -331,7 +348,6 @@ export class PivotConfigurator {
       return;
     }
 
-    // Values zone
     if (this.values.length === 0) {
       listEl.appendChild(createEmptyEl(placeholder));
       return;
@@ -366,47 +382,6 @@ export class PivotConfigurator {
     text.textContent = label;
     chip.appendChild(text);
 
-    chip.addEventListener('dragstart', (event: DragEvent) => {
-      const payload: DragPayload = {
-        sourceZone: zone,
-        field,
-        sourceIndex: index,
-      };
-      this.activeDrag = payload;
-      chip.classList.add('ns-cfg-chip--dragging');
-      if (event.dataTransfer) {
-        event.dataTransfer.effectAllowed = 'move';
-        const serialized = JSON.stringify(payload);
-        event.dataTransfer.setData('application/json', serialized);
-        event.dataTransfer.setData('text/plain', serialized);
-      }
-    });
-
-    chip.addEventListener('dragover', (event: DragEvent) => {
-      if (zone === 'available') return;
-      event.preventDefault();
-      chip.classList.add('ns-cfg-chip--dragover');
-    });
-
-    chip.addEventListener('dragleave', () => {
-      chip.classList.remove('ns-cfg-chip--dragover');
-    });
-
-    chip.addEventListener('drop', (event: DragEvent) => {
-      if (zone === 'available') return;
-      event.preventDefault();
-      event.stopPropagation();
-      this.clearDragHighlights();
-      const payload = this.extractDragPayload(event);
-      if (!payload) return;
-      this.handleDropPayload(payload, zone, index);
-    });
-
-    chip.addEventListener('dragend', () => {
-      this.activeDrag = null;
-      this.clearDragHighlights();
-    });
-
     return chip;
   }
 
@@ -427,12 +402,6 @@ export class PivotConfigurator {
       select.appendChild(option);
     }
 
-    select.addEventListener('change', () => {
-      this.setAggregation(valueIndex, select.value as AggregationType);
-    });
-    // Prevent dragging when interacting with dropdown
-    select.addEventListener('mousedown', (e) => e.stopPropagation());
-
     return select;
   }
 
@@ -443,36 +412,127 @@ export class PivotConfigurator {
     btn.textContent = '×';
     btn.title = 'Remove field';
     btn.setAttribute('aria-label', 'Remove field');
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this.removeField(zone, index);
-    });
+    btn.dataset.removeZone = zone;
+    btn.dataset.removeIndex = String(index);
     return btn;
   }
 
-  private bindZoneDragEvents(zoneEl: HTMLDivElement, zone: DropZoneType): void {
-    zoneEl.addEventListener('dragover', (event: DragEvent) => {
-      event.preventDefault();
-      if (event.dataTransfer) {
-        event.dataTransfer.dropEffect = 'move';
-      }
-      zoneEl.classList.add('ns-cfg-zone--dragover');
-    });
+  private handleDragStart = (event: DragEvent): void => {
+    const target = event.target as HTMLElement | null;
+    const chip = target?.closest('.ns-cfg-chip') as HTMLDivElement | null;
+    if (!chip) return;
 
-    zoneEl.addEventListener('dragleave', (event: DragEvent) => {
-      const related = event.relatedTarget as Node | null;
-      if (related && zoneEl.contains(related)) return;
+    const sourceZone = chip.dataset.zone as DropZoneType | undefined;
+    const field = chip.dataset.field;
+    const indexStr = chip.dataset.index;
+    if (!sourceZone || !field || indexStr === undefined) return;
+
+    const payload: DragPayload = {
+      sourceZone,
+      field,
+      sourceIndex: Number(indexStr),
+    };
+    this.activeDrag = payload;
+    chip.classList.add('ns-cfg-chip--dragging');
+
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = 'move';
+      const serialized = JSON.stringify(payload);
+      event.dataTransfer.setData('application/json', serialized);
+      event.dataTransfer.setData('text/plain', serialized);
+    }
+  };
+
+  private handleDragOver = (event: DragEvent): void => {
+    const target = event.target as HTMLElement | null;
+    const zoneEl = target?.closest('.ns-cfg-zone') as HTMLDivElement | null;
+    if (!zoneEl) return;
+
+    event.preventDefault();
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = 'move';
+    }
+    zoneEl.classList.add('ns-cfg-zone--dragover');
+
+    const chip = target?.closest('.ns-cfg-chip') as HTMLDivElement | null;
+    if (chip && chip.dataset.zone !== 'available') {
+      chip.classList.add('ns-cfg-chip--dragover');
+    }
+  };
+
+  private handleDragLeave = (event: DragEvent): void => {
+    const target = event.target as HTMLElement | null;
+    const related = event.relatedTarget as Node | null;
+
+    const chip = target?.closest('.ns-cfg-chip') as HTMLDivElement | null;
+    if (chip && (!related || !chip.contains(related))) {
+      chip.classList.remove('ns-cfg-chip--dragover');
+    }
+
+    const zoneEl = target?.closest('.ns-cfg-zone') as HTMLDivElement | null;
+    if (zoneEl && (!related || !zoneEl.contains(related))) {
       zoneEl.classList.remove('ns-cfg-zone--dragover');
-    });
+    }
+  };
 
-    zoneEl.addEventListener('drop', (event: DragEvent) => {
-      event.preventDefault();
-      this.clearDragHighlights();
-      const payload = this.extractDragPayload(event);
-      if (!payload) return;
-      this.handleDropPayload(payload, zone);
-    });
-  }
+  private handleDrop = (event: DragEvent): void => {
+    const target = event.target as HTMLElement | null;
+    const zoneEl = target?.closest('.ns-cfg-zone') as HTMLDivElement | null;
+    if (!zoneEl) return;
+
+    event.preventDefault();
+    this.clearDragHighlights();
+
+    const payload = this.extractDragPayload(event);
+    if (!payload) return;
+
+    const targetZone = zoneEl.dataset.zone as DropZoneType | undefined;
+    if (!targetZone) return;
+
+    const chip = target?.closest('.ns-cfg-chip') as HTMLDivElement | null;
+    const targetIndex =
+      chip && chip.dataset.zone !== 'available' && chip.dataset.index !== undefined
+        ? Number(chip.dataset.index)
+        : undefined;
+
+    this.handleDropPayload(payload, targetZone, targetIndex);
+  };
+
+  private handleDragEnd = (): void => {
+    this.activeDrag = null;
+    this.clearDragHighlights();
+  };
+
+  private handleClick = (event: MouseEvent): void => {
+    const target = event.target as HTMLElement | null;
+    const removeBtn = target?.closest('.ns-cfg-remove') as HTMLButtonElement | null;
+    if (!removeBtn) return;
+
+    event.stopPropagation();
+    const zone = removeBtn.dataset.removeZone as AxisZoneType | undefined;
+    const idxStr = removeBtn.dataset.removeIndex;
+    if (zone && idxStr !== undefined) {
+      this.removeField(zone, Number(idxStr));
+    }
+  };
+
+  private handleChange = (event: Event): void => {
+    const target = event.target as HTMLElement | null;
+    if (!(target instanceof HTMLSelectElement) || !target.classList.contains('ns-cfg-agg-select')) {
+      return;
+    }
+    const idxStr = target.dataset.valueIndex;
+    if (idxStr !== undefined) {
+      this.setAggregation(Number(idxStr), target.value as AggregationType);
+    }
+  };
+
+  private handleMouseDown = (event: MouseEvent): void => {
+    const target = event.target as HTMLElement | null;
+    if (target instanceof HTMLSelectElement && target.classList.contains('ns-cfg-agg-select')) {
+      event.stopPropagation();
+    }
+  };
 
   private extractDragPayload(event: DragEvent): DragPayload | null {
     const raw =
