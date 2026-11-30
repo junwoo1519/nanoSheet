@@ -61,6 +61,25 @@
   background: #f1f5f9;
 }
 
+.ns-header-cell--draggable {
+  cursor: grab;
+}
+
+.ns-header-cell--dragging {
+  opacity: 0.45;
+  cursor: grabbing;
+}
+
+.ns-header-cell--dragover-left {
+  background: #eff6ff;
+  box-shadow: inset 3px 0 0 #2563eb;
+}
+
+.ns-header-cell--dragover-right {
+  background: #eff6ff;
+  box-shadow: inset -3px 0 0 #2563eb;
+}
+
 .ns-sort-indicator {
   display: inline-block;
   margin-left: 4px;

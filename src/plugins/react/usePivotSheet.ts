@@ -4,6 +4,7 @@ import {
   SheetEngine,
   type CellEditPayload,
   type ColumnDef,
+  type ColumnOrderChangePayload,
   type DataRow,
   type FilterRule,
   type PivotConfig,
@@ -26,9 +27,11 @@ export interface UsePivotSheetOptions {
   rowHeight?: number;
   headerRowHeight?: number;
   overscan?: number;
+  enableColumnReorder?: boolean;
   onCellChange?: (payload: CellEditPayload) => void;
   onModeChange?: (mode: SheetMode) => void;
   onConfigChange?: (config: PivotConfig) => void;
+  onColumnOrderChange?: (payload: ColumnOrderChangePayload) => void;
 }
 
 export interface UsePivotSheetReturn {
@@ -53,9 +56,11 @@ export function usePivotSheet(options: UsePivotSheetOptions): UsePivotSheetRetur
     rowHeight,
     headerRowHeight,
     overscan,
+    enableColumnReorder = true,
     onCellChange,
     onModeChange,
     onConfigChange,
+    onColumnOrderChange,
   } = options;
 
   const gridContainerRef = useRef<HTMLDivElement>(null);
@@ -73,6 +78,9 @@ export function usePivotSheet(options: UsePivotSheetOptions): UsePivotSheetRetur
 
   const onConfigChangeRef = useRef(onConfigChange);
   onConfigChangeRef.current = onConfigChange;
+
+  const onColumnOrderChangeRef = useRef(onColumnOrderChange);
+  onColumnOrderChangeRef.current = onColumnOrderChange;
 
   // Keep latest initial props readable from mount effect without re-running it
   const latestInitRef = useRef({
@@ -122,11 +130,15 @@ export function usePivotSheet(options: UsePivotSheetOptions): UsePivotSheetRetur
       rowHeight,
       headerRowHeight,
       overscan,
+      enableColumnReorder,
       onCellEdit: (sourceIndex, columnKey, value) => {
         engine.updateCell(sourceIndex, columnKey, value);
       },
       onHeaderClick: (columnKey) => {
         engine.toggleSort(columnKey);
+      },
+      onColumnReorder: (fromIndex, toIndex) => {
+        engine.moveColumn(fromIndex, toIndex);
       },
     });
     rendererRef.current = renderer;
@@ -153,19 +165,27 @@ export function usePivotSheet(options: UsePivotSheetOptions): UsePivotSheetRetur
       onModeChangeRef.current?.(nextMode);
     });
 
+    const unsubColumnOrder = engine.on<ColumnOrderChangePayload>(
+      'columnOrderChange',
+      (payload) => {
+        onColumnOrderChangeRef.current?.(payload);
+      }
+    );
+
     renderer.render(engine.getRenderModel());
 
     return () => {
       unsubState();
       unsubEdit();
       unsubMode();
+      unsubColumnOrder();
       configuratorRef.current?.destroy();
       configuratorRef.current = null;
       renderer.destroy();
       rendererRef.current = null;
       engineRef.current = null;
     };
-  }, [height, rowHeight, headerRowHeight, overscan]);
+  }, [height, rowHeight, headerRowHeight, overscan, enableColumnReorder]);
 
   // Mount/unmount optional PivotConfigurator independently without remounting the grid
   useEffect(() => {
@@ -191,7 +211,7 @@ export function usePivotSheet(options: UsePivotSheetOptions): UsePivotSheetRetur
         configuratorRef.current = null;
       }
     };
-  }, [showConfigurator, autoSwitchMode, height, rowHeight, headerRowHeight, overscan]);
+  }, [showConfigurator, autoSwitchMode, height, rowHeight, headerRowHeight, overscan, enableColumnReorder]);
 
   // Reactive prop synchronization without remounting DOM containers
   useEffect(() => {

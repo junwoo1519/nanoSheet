@@ -180,4 +180,74 @@ describe('DomGridRenderer (jsdom)', () => {
     expect(container.querySelector('input.ns-cell-editor')).toBeNull();
     expect(onCellEdit).not.toHaveBeenCalled();
   });
+
+  it('reorders columns via header drag-and-drop in normal mode and disables it in pivot mode', () => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+
+    const onColumnReorder = vi.fn();
+    const engine = new SheetEngine({
+      columns,
+      data: createDataset(5),
+      pivotConfig,
+    });
+
+    renderer = new DomGridRenderer({
+      container,
+      height: 300,
+      rowHeight: 36,
+      onColumnReorder: (from, to) => {
+        onColumnReorder(from, to);
+        engine.moveColumn(from, to);
+        renderer?.render(engine.getRenderModel());
+      },
+    });
+
+    renderer.render(engine.getRenderModel());
+
+    const headers = () =>
+      Array.from(
+        container.querySelectorAll('th.ns-header-cell')
+      ) as HTMLTableCellElement[];
+
+    expect(headers().map((h) => h.dataset.columnKey)).toEqual([
+      'id',
+      'region',
+      'quarter',
+      'sales',
+    ]);
+    expect(headers()[3]!.draggable).toBe(true);
+
+    // Drag 'sales' (index 3) onto 'region' (index 1)
+    const store = new Map<string, string>();
+    const dt = {
+      effectAllowed: 'all',
+      dropEffect: 'move',
+      setData: (k: string, v: string) => store.set(k, v),
+      getData: (k: string) => store.get(k) ?? '',
+    };
+    const fireDrag = (el: Element, type: string) => {
+      const ev = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperty(ev, 'dataTransfer', { value: dt });
+      el.dispatchEvent(ev);
+    };
+
+    fireDrag(headers()[3]!, 'dragstart');
+    fireDrag(headers()[1]!, 'dragover');
+    expect(headers()[1]!.classList.contains('ns-header-cell--dragover-left')).toBe(true);
+    fireDrag(headers()[1]!, 'drop');
+
+    expect(onColumnReorder).toHaveBeenCalledWith(3, 1);
+    expect(headers().map((h) => h.dataset.columnKey)).toEqual([
+      'id',
+      'sales',
+      'region',
+      'quarter',
+    ]);
+
+    // In pivot mode, headers must NOT be draggable
+    engine.setMode('pivot');
+    renderer.render(engine.getRenderModel());
+    expect(headers().every((h) => !h.draggable)).toBe(true);
+  });
 });

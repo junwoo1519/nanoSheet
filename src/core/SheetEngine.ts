@@ -2,6 +2,7 @@ import type {
   CellEditPayload,
   CellValue,
   ColumnDef,
+  ColumnOrderChangePayload,
   DataRow,
   EventListener,
   FilterRule,
@@ -132,6 +133,43 @@ export class SheetEngine {
     this.columns = columns.map((c) => ({ ...c }));
     this.recompute();
     this.notifyState();
+  }
+
+  public moveColumn(from: number | string, to: number | string): boolean {
+    const fromIndex =
+      typeof from === 'number'
+        ? from
+        : this.columns.findIndex((c) => c.key === from);
+    const toIndex =
+      typeof to === 'number'
+        ? to
+        : this.columns.findIndex((c) => c.key === to);
+
+    if (
+      fromIndex < 0 ||
+      fromIndex >= this.columns.length ||
+      toIndex < 0 ||
+      toIndex >= this.columns.length ||
+      fromIndex === toIndex
+    ) {
+      return false;
+    }
+
+    const [moved] = this.columns.splice(fromIndex, 1);
+    if (!moved) return false;
+    this.columns.splice(toIndex, 0, moved);
+
+    this.recompute();
+
+    const payload: ColumnOrderChangePayload = {
+      fromIndex,
+      toIndex,
+      columnKey: moved.key,
+      columns: this.columns.map((c) => ({ ...c })),
+    };
+    this.emit('columnOrderChange', payload);
+    this.notifyState();
+    return true;
   }
 
   public setPivotConfig(config: PivotConfig): void {

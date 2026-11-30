@@ -109,6 +109,13 @@ export interface CellEditPayload {
   newValue: CellValue;
 }
 
+export interface ColumnOrderChangePayload {
+  fromIndex: number;
+  toIndex: number;
+  columnKey: string;
+  columns: ReadonlyArray<ColumnDef>;
+}
+
 export interface SheetStateSnapshot {
   mode: SheetMode;
   renderModel: RenderModel;
@@ -124,7 +131,8 @@ export type SheetEventType =
   | 'cellEdit'
   | 'sortChange'
   | 'filterChange'
-  | 'dataChange';
+  | 'dataChange'
+  | 'columnOrderChange';
 
 export type StateListener = (snapshot: SheetStateSnapshot) => void;
 

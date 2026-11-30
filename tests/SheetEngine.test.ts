@@ -103,4 +103,52 @@ describe('SheetEngine', () => {
     engine.clearFilters();
     expect(engine.getRenderModel().rows).toHaveLength(4);
   });
+
+  it('reorders columns via moveColumn by index or key and emits columnOrderChange', () => {
+    const engine = new SheetEngine({
+      columns,
+      data: initialData,
+      pivotConfig,
+    });
+
+    const onOrderChange = vi.fn();
+    engine.on('columnOrderChange', onOrderChange);
+
+    // Move 'revenue' (index 3) to index 1
+    expect(engine.moveColumn(3, 1)).toBe(true);
+    expect(engine.getColumns().map((c) => c.key)).toEqual([
+      'id',
+      'revenue',
+      'region',
+      'quarter',
+    ]);
+    expect(engine.getRenderModel().leafColumns.map((c) => c.key)).toEqual([
+      'id',
+      'revenue',
+      'region',
+      'quarter',
+    ]);
+    expect(onOrderChange).toHaveBeenCalledTimes(1);
+    expect(onOrderChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        fromIndex: 3,
+        toIndex: 1,
+        columnKey: 'revenue',
+      })
+    );
+
+    // Move by column key ('quarter' -> 'id')
+    expect(engine.moveColumn('quarter', 'id')).toBe(true);
+    expect(engine.getColumns().map((c) => c.key)).toEqual([
+      'quarter',
+      'id',
+      'revenue',
+      'region',
+    ]);
+
+    // Invalid or no-op moves return false
+    expect(engine.moveColumn(0, 0)).toBe(false);
+    expect(engine.moveColumn(-1, 2)).toBe(false);
+    expect(engine.moveColumn('missing', 'id')).toBe(false);
+  });
 });

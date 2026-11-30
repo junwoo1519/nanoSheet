@@ -210,4 +210,55 @@ describe('React Wrapper Plugin (PivotSheet & usePivotSheet)', () => {
     expect(container.querySelectorAll('.ns-root')).toHaveLength(1);
     expect(container.querySelectorAll('.ns-row')).toHaveLength(3);
   });
+
+  it('reorders columns via header drag-and-drop and notifies onColumnOrderChange without remounting', () => {
+    const onColumnOrderChange = vi.fn();
+    const { container } = render(
+      <PivotSheet
+        columns={columns}
+        data={initialData}
+        height={300}
+        onColumnOrderChange={(payload) => onColumnOrderChange(payload)}
+      />
+    );
+
+    const rootBefore = container.querySelector('.ns-root');
+    const getHeaders = () =>
+      Array.from(
+        container.querySelectorAll('th.ns-header-cell')
+      ) as HTMLTableCellElement[];
+
+    const store = new Map<string, string>();
+    const dt = {
+      effectAllowed: 'all',
+      dropEffect: 'move',
+      setData: (k: string, v: string) => store.set(k, v),
+      getData: (k: string) => store.get(k) ?? '',
+    };
+    const fireDrag = (el: Element, type: string) => {
+      const ev = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperty(ev, 'dataTransfer', { value: dt });
+      el.dispatchEvent(ev);
+    };
+
+    act(() => {
+      fireDrag(getHeaders()[3]!, 'dragstart');
+      fireDrag(getHeaders()[0]!, 'drop');
+    });
+
+    expect(container.querySelector('.ns-root')).toBe(rootBefore);
+    expect(getHeaders().map((h) => h.dataset.columnKey)).toEqual([
+      'sales',
+      'id',
+      'region',
+      'quarter',
+    ]);
+    expect(onColumnOrderChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fromIndex: 3,
+        toIndex: 0,
+        columnKey: 'sales',
+      })
+    );
+  });
 });

@@ -92,6 +92,9 @@ if (gridContainer) {
     onHeaderClick: (columnKey) => {
       engine.toggleSort(columnKey);
     },
+    onColumnReorder: (fromIndex, toIndex) => {
+      engine.moveColumn(fromIndex, toIndex);
+    },
   });
 
   const syncUI = (): void => {
@@ -104,7 +107,7 @@ if (gridContainer) {
     if (statusMode) {
       statusMode.textContent =
         snapshot.mode === 'normal'
-          ? 'Mode: normal (Editable — double-click a cell to edit, or drag fields above to pivot)'
+          ? 'Mode: normal (Editable — double-click to edit, drag headers to reorder columns, click to sort)'
           : 'Mode: pivot (Read-only — aggregated dynamically from raw data)';
     }
     if (statusCount) {

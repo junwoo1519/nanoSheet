@@ -13,8 +13,10 @@ export interface DomGridRendererOptions {
   rowHeight?: number;
   headerRowHeight?: number;
   overscan?: number;
+  enableColumnReorder?: boolean;
   onCellEdit?: (sourceIndex: number, columnKey: string, value: CellValue) => void;
   onHeaderClick?: (columnKey: string) => void;
+  onColumnReorder?: (fromIndex: number, toIndex: number) => void;
 }
 
 const DEFAULT_HEIGHT = 480;
@@ -55,6 +57,7 @@ export class DomGridRenderer {
   private readonly height: number;
   private readonly rowHeight: number;
   private readonly headerRowHeight: number;
+  private readonly enableColumnReorder: boolean;
   private readonly scroller: VirtualScroller;
   private readonly onCellEdit?: (
     sourceIndex: number,
@@ -62,6 +65,7 @@ export class DomGridRenderer {
     value: CellValue
   ) => void;
   private readonly onHeaderClick?: (columnKey: string) => void;
+  private readonly onColumnReorder?: (fromIndex: number, toIndex: number) => void;
 
   private readonly rootEl: HTMLDivElement;
   private readonly scrollContainer: HTMLDivElement;
@@ -74,6 +78,7 @@ export class DomGridRenderer {
   private lastStartIndex = -1;
   private lastEndIndex = -1;
   private rafId: number | null = null;
+  private draggedColIndex: number | null = null;
   private destroyed = false;
 
   constructor(options: DomGridRendererOptions) {
@@ -81,12 +86,14 @@ export class DomGridRenderer {
     this.height = options.height ?? DEFAULT_HEIGHT;
     this.rowHeight = options.rowHeight ?? DEFAULT_ROW_HEIGHT;
     this.headerRowHeight = options.headerRowHeight ?? DEFAULT_HEADER_ROW_HEIGHT;
+    this.enableColumnReorder = options.enableColumnReorder ?? true;
     this.scroller = new VirtualScroller(
       this.rowHeight,
       options.overscan ?? DEFAULT_OVERSCAN
     );
     this.onCellEdit = options.onCellEdit;
     this.onHeaderClick = options.onHeaderClick;
+    this.onColumnReorder = options.onColumnReorder;
 
     this.rootEl = document.createElement('div');
     this.rootEl.className = 'ns-root';
@@ -118,6 +125,11 @@ export class DomGridRenderer {
     });
     this.rowsWrapperEl.addEventListener('dblclick', this.handleCellDblClick);
     this.headerEl.addEventListener('click', this.handleHeaderClick);
+    this.headerEl.addEventListener('dragstart', this.handleHeaderDragStart);
+    this.headerEl.addEventListener('dragover', this.handleHeaderDragOver);
+    this.headerEl.addEventListener('dragleave', this.handleHeaderDragLeave);
+    this.headerEl.addEventListener('drop', this.handleHeaderDrop);
+    this.headerEl.addEventListener('dragend', this.handleHeaderDragEnd);
   }
 
   public render(model: RenderModel): void {
@@ -164,8 +176,14 @@ export class DomGridRenderer {
     this.scrollContainer.removeEventListener('scroll', this.handleScroll);
     this.rowsWrapperEl.removeEventListener('dblclick', this.handleCellDblClick);
     this.headerEl.removeEventListener('click', this.handleHeaderClick);
+    this.headerEl.removeEventListener('dragstart', this.handleHeaderDragStart);
+    this.headerEl.removeEventListener('dragover', this.handleHeaderDragOver);
+    this.headerEl.removeEventListener('dragleave', this.handleHeaderDragLeave);
+    this.headerEl.removeEventListener('drop', this.handleHeaderDrop);
+    this.headerEl.removeEventListener('dragend', this.handleHeaderDragEnd);
     this.rootEl.remove();
     this.container.innerHTML = '';
+    this.draggedColIndex = null;
     this.model = null;
   }
 
@@ -178,6 +196,109 @@ export class DomGridRenderer {
       this.onHeaderClick?.(columnKey);
     }
   };
+
+  private handleHeaderDragStart = (event: DragEvent): void => {
+    if (this.destroyed || !this.model || this.model.mode !== 'normal') return;
+    const target = event.target as HTMLElement | null;
+    const th = target?.closest('th.ns-header-cell--draggable') as HTMLTableCellElement | null;
+    const colIdxStr = th?.dataset.colIndex;
+    if (!th || colIdxStr === undefined) return;
+
+    this.draggedColIndex = Number(colIdxStr);
+    th.classList.add('ns-header-cell--dragging');
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', colIdxStr);
+    }
+  };
+
+  private handleHeaderDragOver = (event: DragEvent): void => {
+    if (this.destroyed || !this.model || this.model.mode !== 'normal') return;
+    const target = event.target as HTMLElement | null;
+    const th = target?.closest('th.ns-header-cell--draggable') as HTMLTableCellElement | null;
+    const colIdxStr = th?.dataset.colIndex;
+    if (!th || colIdxStr === undefined) return;
+
+    event.preventDefault();
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = 'move';
+    }
+
+    this.clearHeaderDragOverClasses();
+    const targetIndex = Number(colIdxStr);
+    if (this.draggedColIndex !== null && targetIndex === this.draggedColIndex) {
+      return;
+    }
+
+    const sideClass =
+      this.draggedColIndex !== null && targetIndex < this.draggedColIndex
+        ? 'ns-header-cell--dragover-left'
+        : 'ns-header-cell--dragover-right';
+    th.classList.add(sideClass);
+  };
+
+  private handleHeaderDragLeave = (event: DragEvent): void => {
+    const target = event.target as HTMLElement | null;
+    const th = target?.closest('th.ns-header-cell--draggable') as HTMLTableCellElement | null;
+    if (!th) return;
+    const related = event.relatedTarget as Node | null;
+    if (related && th.contains(related)) return;
+    th.classList.remove(
+      'ns-header-cell--dragover-left',
+      'ns-header-cell--dragover-right'
+    );
+  };
+
+  private handleHeaderDrop = (event: DragEvent): void => {
+    if (this.destroyed || !this.model || this.model.mode !== 'normal') return;
+    const target = event.target as HTMLElement | null;
+    const th = target?.closest('th.ns-header-cell--draggable') as HTMLTableCellElement | null;
+    const targetIdxStr = th?.dataset.colIndex;
+    if (!th || targetIdxStr === undefined) return;
+
+    event.preventDefault();
+    const rawFrom = event.dataTransfer?.getData('text/plain');
+    const fromIndex =
+      this.draggedColIndex !== null
+        ? this.draggedColIndex
+        : rawFrom !== undefined && rawFrom !== ''
+          ? Number(rawFrom)
+          : NaN;
+    const toIndex = Number(targetIdxStr);
+
+    this.draggedColIndex = null;
+    this.clearHeaderDragClasses();
+
+    if (Number.isInteger(fromIndex) && Number.isInteger(toIndex) && fromIndex !== toIndex) {
+      this.onColumnReorder?.(fromIndex, toIndex);
+    }
+  };
+
+  private handleHeaderDragEnd = (): void => {
+    this.draggedColIndex = null;
+    this.clearHeaderDragClasses();
+  };
+
+  private clearHeaderDragOverClasses(): void {
+    const cells = this.headerEl.querySelectorAll('.ns-header-cell');
+    cells.forEach((el) => {
+      el.classList.remove(
+        'ns-header-cell--dragover-left',
+        'ns-header-cell--dragover-right'
+      );
+    });
+  }
+
+  private clearHeaderDragClasses(): void {
+    const cells = this.headerEl.querySelectorAll('.ns-header-cell');
+    cells.forEach((el) => {
+      el.classList.remove(
+        'ns-header-cell--dragging',
+        'ns-header-cell--dragover-left',
+        'ns-header-cell--dragover-right'
+      );
+    });
+  }
 
   private handleScroll = (): void => {
     if (this.destroyed || this.rafId !== null) return;
@@ -206,9 +327,16 @@ export class DomGridRenderer {
     table.appendChild(colgroup);
 
     const thead = document.createElement('thead');
+    const canReorder =
+      model.mode === 'normal' &&
+      this.enableColumnReorder &&
+      Boolean(this.onColumnReorder);
+
     for (const levelNodes of model.headerRows) {
       const tr = document.createElement('tr');
-      for (const node of levelNodes) {
+      for (let nodeIdx = 0; nodeIdx < levelNodes.length; nodeIdx++) {
+        const node = levelNodes[nodeIdx];
+        if (!node) continue;
         const th = document.createElement('th');
         th.className = 'ns-header-cell';
         th.colSpan = node.colSpan;
@@ -219,6 +347,12 @@ export class DomGridRenderer {
         }
         th.title = node.label;
         th.textContent = node.label;
+
+        if (canReorder) {
+          th.draggable = true;
+          th.dataset.colIndex = String(nodeIdx);
+          th.classList.add('ns-header-cell--draggable');
+        }
 
         if (node.sortable && node.key) {
           const sortKey = node.key;

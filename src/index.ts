@@ -10,6 +10,7 @@ export type {
   CellEditPayload,
   CellValue,
   ColumnDef,
+  ColumnOrderChangePayload,
   DataRow,
   EventListener,
   FilterRule,
