@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>nanoSheet — 1,000 Rows, Pivot Configurator &amp; CSV Export Demo</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        background: #f1f5f9;
+        color: #0f172a;
+      }
+      .demo-shell {
+        max-width: 1120px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .demo-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .demo-title {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 700;
+      }
+      .demo-subtitle {
+        margin: 4px 0 0;
+        font-size: 13px;
+        color: #475569;
+      }
+      .demo-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      .demo-btn {
+        padding: 8px 14px;
+        font-size: 13px;
+        font-weight: 600;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background: #ffffff;
+        color: #334155;
+        cursor: pointer;
+        transition: background 0.15s ease, border-color 0.15s ease;
+      }
+      .demo-btn:hover {
+        background: #f8fafc;
+      }
+      .demo-btn.is-active {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #ffffff;
+      }
+      .demo-btn--export {
+        background: #0f766e;
+        border-color: #0f766e;
+        color: #ffffff;
+      }
+      .demo-btn--export:hover {
+        background: #115e59;
+      }
+      .demo-input {
+        padding: 7px 10px;
+        font-size: 13px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background: #ffffff;
+        min-width: 180px;
+      }
+      .demo-status {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 12px;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        font-size: 12px;
+        color: #475569;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="demo-shell">
+      <div class="demo-header">
+        <div>
+          <h1 class="demo-title">nanoSheet Demo</h1>
+          <p class="demo-subtitle">
+            Zero-dependency Core + Virtual Scroll Renderer + PivotConfigurator &amp; CsvExporter Plugins (1,000 rows)
+          </p>
+        </div>
+        <div class="demo-toolbar">
+          <input
+            id="filter-region"
+            class="demo-input"
+            type="text"
+            placeholder="Filter by region (e.g. Seoul)"
+          />
+          <button id="btn-normal" class="demo-btn is-active" type="button">
+            일반 모드 (Normal)
+          </button>
+          <button id="btn-pivot" class="demo-btn" type="button">
+            피벗 모드 (Pivot)
+          </button>
+          <button id="btn-export-csv" class="demo-btn demo-btn--export" type="button">
+            CSV 다운로드
+          </button>
+        </div>
+      </div>
+
+      <div id="configurator-container"></div>
+
+      <div id="grid-container"></div>
+
+      <div class="demo-status">
+        <span id="status-mode">Mode: normal (Editable — double-click any cell)</span>
+        <span id="status-count">Rows: 0</span>
+      </div>
+    </div>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

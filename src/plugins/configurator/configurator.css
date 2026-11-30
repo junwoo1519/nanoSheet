@@ -1,0 +1,145 @@
+.ns-cfg-panel {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(160px, 1fr));
+  gap: 10px;
+  padding: 12px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 12px;
+  color: #1e293b;
+}
+
+.ns-cfg-panel *,
+.ns-cfg-panel *::before,
+.ns-cfg-panel *::after {
+  box-sizing: border-box;
+}
+
+@media (max-width: 760px) {
+  .ns-cfg-panel {
+    grid-template-columns: repeat(2, minmax(140px, 1fr));
+  }
+}
+
+.ns-cfg-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 92px;
+  padding: 8px;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 6px;
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ns-cfg-zone--dragover {
+  background: #eff6ff;
+  border-color: #2563eb;
+  border-style: solid;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+}
+
+.ns-cfg-zone-title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #475569;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ns-cfg-zone-count {
+  font-weight: 600;
+  color: #64748b;
+}
+
+.ns-cfg-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 6px;
+  flex: 1;
+}
+
+.ns-cfg-empty {
+  color: #94a3b8;
+  font-size: 11px;
+  padding: 4px 2px;
+  pointer-events: none;
+}
+
+.ns-cfg-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #0f172a;
+  cursor: grab;
+  user-select: none;
+  transition: border-color 0.12s ease, background 0.12s ease, opacity 0.12s ease;
+}
+
+.ns-cfg-chip:hover {
+  border-color: #94a3b8;
+  background: #f8fafc;
+}
+
+.ns-cfg-chip--dragging {
+  opacity: 0.45;
+  cursor: grabbing;
+}
+
+.ns-cfg-chip--dragover {
+  border-color: #2563eb;
+  box-shadow: -2px 0 0 #2563eb;
+}
+
+.ns-cfg-chip--active {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+
+.ns-cfg-agg-select {
+  padding: 1px 4px;
+  font-size: 11px;
+  font-family: inherit;
+  color: #334155;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.ns-cfg-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ns-cfg-remove:hover {
+  background: #fee2e2;
+  color: #dc2626;
+}

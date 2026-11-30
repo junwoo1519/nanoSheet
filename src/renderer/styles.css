@@ -1,0 +1,157 @@
+.ns-root {
+  box-sizing: border-box;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 13px;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #ffffff;
+  overflow: hidden;
+  user-select: none;
+}
+
+.ns-root *,
+.ns-root *::before,
+.ns-root *::after {
+  box-sizing: border-box;
+}
+
+.ns-scroll-container {
+  position: relative;
+  overflow: auto;
+  width: 100%;
+  background: #ffffff;
+}
+
+.ns-header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #f8fafc;
+  box-shadow: 0 1px 0 #cbd5e1;
+}
+
+.ns-header-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  margin: 0;
+}
+
+.ns-header-cell {
+  height: 36px;
+  padding: 0 10px;
+  font-weight: 600;
+  font-size: 12px;
+  color: #334155;
+  background: #f8fafc;
+  border-right: 1px solid #e2e8f0;
+  border-bottom: 1px solid #cbd5e1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
+.ns-header-cell--sortable {
+  cursor: pointer;
+}
+
+.ns-header-cell--sortable:hover {
+  background: #f1f5f9;
+}
+
+.ns-sort-indicator {
+  display: inline-block;
+  margin-left: 4px;
+  font-size: 10px;
+  color: #2563eb;
+}
+
+.ns-body-spacer {
+  position: relative;
+  min-width: 100%;
+}
+
+.ns-rows-wrapper {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+
+.ns-row {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+
+.ns-row:nth-child(even) {
+  background: #fcfdff;
+}
+
+.ns-row:hover {
+  background: #f1f5f9;
+}
+
+.ns-cell {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border-right: 1px solid #e2e8f0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ns-cell--align-left {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.ns-cell--align-center {
+  justify-content: center;
+  text-align: center;
+}
+
+.ns-cell--align-right {
+  justify-content: flex-end;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ns-cell--row-header {
+  font-weight: 600;
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.ns-cell--editable {
+  cursor: cell;
+}
+
+.ns-cell--editing {
+  padding: 0;
+  overflow: visible;
+}
+
+.ns-cell-editor {
+  width: 100%;
+  height: 100%;
+  padding: 0 8px;
+  border: 2px solid #2563eb;
+  border-radius: 2px;
+  outline: none;
+  font: inherit;
+  color: #0f172a;
+  background: #ffffff;
+}
+
+.ns-empty-state {
+  padding: 28px 16px;
+  text-align: center;
+  color: #64748b;
+  font-size: 13px;
+}
